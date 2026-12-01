@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>clef-flash-llama</Name>
+  <Repository>ghcr.io/iknox/clef-flash-llama:main</Repository>
+  <Registry>https://ghcr.io/iknox/clef-flash-llama</Registry>
+  <Network>bridge</Network>
+  <MyIP/>
+  <Shell>bash</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/iknox/unraid-templates/issues</Support>
+  <Project>https://huggingface.co/Cloudflare/clef-flash</Project>
+  <Overview>Cloudflare clef-flash (9B System One decision model) served by llama.cpp on AMD Strix Halo (gfx1151) via ROCm 10.0.&#xD;[br]Decision models answer typed questions (choice, score, noul) over a state and return probabilities in one forward pass — fast, typed, no generated prose. Good for routing/classification (e.g. deciding which tool should handle a chat request).&#xD;[br]Exposes POST /v1/systemone on :8080 and a static System One tester UI on :8081 (luongnv89/system1, MIT). Default quant: bartowski Q4_K_M (~6 GB).&#xD;[br]Runtime config lives in /config/start.sh (seeded from the repo on first boot — edit it there to change quant/model, context, GPU layers, or extra llama-server args). No container environment variables are required.&#xD;[br]Host tuning for Strix Halo: syslinux append amdgpu.gttsize=126976 amdgpu.no_system_mem_limit=1 ttm.pages_limit=32505856 amd_iommu=off, BIOS UMA Frame Buffer Size 512M. ROCm path needs /dev/kfd and /dev/dri; only one large GPU workload should hold the APU at a time.</Overview>
+  <Category>Tools: Productivity: AI:</Category>
+  <WebUI>http://[IP]:[PORT:9935]/</WebUI>
+  <TemplateURL>https://raw.githubusercontent.com/iknox/unraid-templates/main/clef-flash-llama.xml</TemplateURL>
+  <Icon>https://raw.githubusercontent.com/iknox/unraid-templates/main/img/clef-flash.png</Icon>
+  <ExtraParams>--restart=unless-stopped --network=local-ai --device=/dev/dri --device=/dev/kfd --group-add=video --group-add=render --security-opt seccomp=unconfined --ulimit memlock=-1 --ipc=host --entrypoint=/bin/bash</ExtraParams>
+  <PostArgs>-c "if [ ! -s /config/start.sh ]; then curl -fsSL -o /config/start.sh.tmp https://raw.githubusercontent.com/iknox/unraid-templates/main/config-examples/clef-flash-llama.start.sh &amp;&amp; mv /config/start.sh.tmp /config/start.sh || { rm -f /config/start.sh.tmp; echo 'failed to seed /config/start.sh'; exit 1; }; fi; exec bash /config/start.sh"</PostArgs>
+  <CPUset/>
+  <DateInstalled/>
+  <DonateText/>
+  <DonateLink/>
+  <Description>Strix Halo ROCm llama-server for Cloudflare clef-flash Q4_K_M. API on 9934->8080 (/v1/systemone), tester UI on 9935->8081. Configure via /config/start.sh on the appdata share — no env vars.</Description>
+  <Config Name="System One API" Target="8080" Default="9934" Mode="tcp" Description="llama-server System One API (POST /v1/systemone). Use this endpoint from your app/router." Type="Port" Display="always" Required="true" Mask="false">9934</Config>
+  <Config Name="Tester UI" Target="8081" Default="9935" Mode="tcp" Description="Static System One tester UI (luongnv89/system1). Point it at the API port to test choice/score/noul questions." Type="Port" Display="always" Required="true" Mask="false">9935</Config>
+  <Config Name="Models" Target="/models" Default="/mnt/user/models" Mode="rw" Description="GGUF files. Cloudflare_clef-flash-Q4_K_M.gguf is downloaded to /models/Cloudflare_clef-flash-GGUF/ on first boot if AUTO_DOWNLOAD=1 in start.sh." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/models</Config>
+  <Config Name="Runtime config" Target="/config" Default="/mnt/user/appdata/clef-flash-llama" Mode="rw" Description="Holds start.sh — model/quant, context, GPU layers, flash attention, and extra llama-server args. Seeded automatically on first boot; edit and restart to apply." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/clef-flash-llama</Config>
+</Container>
