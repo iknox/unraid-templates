@@ -9,8 +9,9 @@ These Unraid container templates were written to stand up a backend for [memsear
 | `garage`           | S3-compatible object storage. Wrapper image adds env-var config + first-boot auto-setup. |
 | `etcd`             | Distributed key-value store. Used by Milvus; works standalone.          |
 | `milvus`           | Vector database (Standalone mode). Needs S3 + etcd.                     |
-| `qwen38-flash-next-gufo` | Qwen3.8-Flash-Next on Strix Halo via Gufo (ROCm 10.0 toolbox). MTP-7 speculation, 133K context, OpenAI API on :8080. ROCm half of the A/B pair. |
-| `deepseek-v4-flash-vulkan` | DeepSeek V4 Flash (0731) on Strix Halo via llama.cpp Vulkan (RADV). IQ2_XXS + dspark draft model, 131K context. Vulkan half of the A/B pair. |
+| `qwen38-flash-next-gufo` | Qwen3.8-Flash-Next on Strix Halo via Gufo (ROCm 10.0 toolbox). MTP-7 speculation, 133K context, OpenAI API on :8080. Holds the 9931 big-model slot with DeepSeek and Inkling. |
+| `deepseek-v4-flash-vulkan` | DeepSeek V4 Flash (0731) on Strix Halo via llama.cpp Vulkan (RADV). IQ2_XXS + dspark draft model, 131K context. Shares the 9931 big-model slot. |
+| `inkling-2-mini-gufo` | Inkling 2 Mini (Thinking Machines 26B MoE, ~3B active) on Strix Halo via Gufo (ROCm 10.0 toolbox). DFlash2 speculation (~94 tok/s), native 1M context, vision. Shares the 9931 big-model slot. |
 | `bonsai-prism-vulkan` | Ternary Bonsai 2.5 27B on Strix Halo via PrismML llama.cpp Vulkan. PTQ1_0-mtp (~6 GB), small footprint, OpenAI `/v1` API for Techo/HA clients. |
 | `clef-flash-llama` | Cloudflare clef-flash 9B decision model on Strix Halo via llama.cpp ROCm 10.0. Serves `/v1/systemone` for fast typed routing/classification, plus a static tester UI. |
 | `searxng`          | Self-hosted metasearch engine. Aggregates Google/Bing/DDG/Brave results without giving your IP. JSON output pre-enabled for use as an MCP search backend. |

@@ -1,0 +1,27 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>inkling-2-mini-gufo</Name>
+  <Repository>docker.io/kyuz0/amd-strix-halo-toolboxes:rocm-10.0-gufo</Repository>
+  <Registry>https://hub.docker.com/r/kyuz0/amd-strix-halo-toolboxes</Registry>
+  <Network>bridge</Network>
+  <MyIP/>
+  <Shell>bash</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/iknox/unraid-templates/issues</Support>
+  <Project>https://github.com/kyuz0/amd-strix-halo-toolboxes</Project>
+  <Overview>Inkling 2 Mini (Thinking Machines' 26B MoE, ~3B active, looped multimodal transformer) served by Gufo on AMD Strix Halo (gfx1151) via ROCm 10.0.&#xD;[br]Speculation runs on incoai's DFlash2 drafter: the measured fast path on Strix Halo at ~94 tok/s greedy single-user (52 AR) and ~175 tok/s across 8 sessions, lossless against plain decoding. Native 1M context with lazily mapped KV; vision works through the BF16 projector. Weights are unsloth's UD-Q4_K_XL plus the DFlash2 Q4_K_M drafter; start.sh downloads them on first boot if the models share is empty (aria2, resumable, SHA-256 checked).&#xD;[br]Runtime config lives in /config/start.sh (seeded from the repo on first boot - edit it there to change model, context, sessions, or output cap). No container environment variables are used. Sampling is left at the engine defaults (temperature 1, no truncation), which match the profile kyuz0's benchmarks measured.&#xD;[br]Host tuning required: syslinux append amdgpu.gttsize=126976 amdgpu.no_system_mem_limit=1 ttm.pages_limit=32505856 amd_iommu=off, BIOS UMA Frame Buffer Size 512M.&#xD;[br]GPU-exclusive: this is the third entry in the host-port-9931 rotation with qwen38-flash-next-gufo and deepseek-v4-flash-vulkan - stop one before starting another and give the driver a moment to release GTT. Note: Gufo no longer accepts Inkling's original DSpark drafter (--speculative dspark is refused); DFlash2 replaces it. Thinking is on by default (effort high) and cannot be fully switched off - allow generous max_tokens in clients.</Overview>
+  <Category>Tools: Productivity: AI:</Category>
+  <WebUI>http://[IP]:[PORT:9931]/</WebUI>
+  <TemplateURL>https://raw.githubusercontent.com/iknox/unraid-templates/main/inkling-2-mini-gufo.xml</TemplateURL>
+  <Icon>https://raw.githubusercontent.com/iknox/unraid-templates/main/img/inkling.png</Icon>
+  <ExtraParams>--restart=unless-stopped --network=local-ai --device=/dev/dri --device=/dev/kfd --group-add=video --group-add=render --security-opt seccomp=unconfined --ulimit memlock=-1 --ipc=host --entrypoint=/bin/bash</ExtraParams>
+  <PostArgs>-c "if [ ! -s /config/start.sh ]; then curl -fsSL -o /config/start.sh.tmp https://raw.githubusercontent.com/iknox/unraid-templates/main/config-examples/inkling-2-mini-gufo.start.sh &amp;&amp; mv /config/start.sh.tmp /config/start.sh || { rm -f /config/start.sh.tmp; echo 'failed to seed /config/start.sh'; exit 1; }; fi; exec bash /config/start.sh"</PostArgs>
+  <CPUset/>
+  <DateInstalled/>
+  <DonateText/>
+  <DonateLink/>
+  <Description>Strix Halo-only (gfx1151) Gufo server for Inkling 2 Mini UD-Q4_K_XL with the DFlash2 drafter. Host port 9931 maps to the server's 8080. Configure via /config/start.sh on the appdata share - no env vars. Requires the GTT/VRAM host tuning documented in DEPLOY.md.</Description>
+  <Config Name="HTTP / API" Target="8080" Default="9931" Mode="tcp" Description="OpenAI-compatible API and WebUI. Gufo listens on 8080 inside the container; host 9931 is the shared slot of the big-model rotation (Qwen, DeepSeek, Inkling - one at a time)." Type="Port" Display="always" Required="true" Mask="false">9931</Config>
+  <Config Name="Models" Target="/models" Default="/mnt/user/models" Mode="rw" Description="GGUF files. Inkling-2-Mini-UD-Q4_K_XL/ (target, mmproj-BF16, DFlash2 Q4_K_M drafter) is downloaded here automatically on first boot if absent." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/models</Config>
+  <Config Name="Runtime config" Target="/config" Default="/mnt/user/appdata/inkling-2-mini-gufo" Mode="rw" Description="Holds start.sh - the gufo serve command line (model, drafter, context, sessions, output cap). Seeded automatically on first boot; edit and restart to apply." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/inkling-2-mini-gufo</Config>
+</Container>
