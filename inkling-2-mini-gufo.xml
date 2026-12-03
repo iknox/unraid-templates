@@ -15,7 +15,7 @@
   <TemplateURL>https://raw.githubusercontent.com/iknox/unraid-templates/main/inkling-2-mini-gufo.xml</TemplateURL>
   <Icon>https://raw.githubusercontent.com/iknox/unraid-templates/main/img/inkling.png</Icon>
   <ExtraParams>--restart=unless-stopped --network=local-ai --device=/dev/dri --device=/dev/kfd --group-add=video --group-add=render --security-opt seccomp=unconfined --ulimit memlock=-1 --ipc=host --entrypoint=/bin/bash</ExtraParams>
-  <PostArgs>-c "if [ ! -s /config/start.sh ]; then curl -fsSL -o /config/start.sh.tmp https://raw.githubusercontent.com/iknox/unraid-templates/main/config-examples/inkling-2-mini-gufo.start.sh &amp;&amp; mv /config/start.sh.tmp /config/start.sh || { rm -f /config/start.sh.tmp; echo 'failed to seed /config/start.sh'; exit 1; }; fi; exec bash /config/start.sh"</PostArgs>
+  <PostArgs>-c "if [ ! -s /config/start.sh ]; then curl -fsSL --retry 10 --retry-delay 5 --retry-connrefused -o /config/start.sh.tmp https://raw.githubusercontent.com/iknox/unraid-templates/main/config-examples/inkling-2-mini-gufo.start.sh &amp;&amp; mv /config/start.sh.tmp /config/start.sh || { rm -f /config/start.sh.tmp; echo 'failed to seed /config/start.sh (transient DNS/network? restart the container to retry, or copy config-examples/inkling-2-mini-gufo.start.sh from the template repo into /mnt/user/appdata/inkling-2-mini-gufo/start.sh)'; exit 1; }; fi; exec bash /config/start.sh"</PostArgs>
   <CPUset/>
   <DateInstalled/>
   <DonateText/>
