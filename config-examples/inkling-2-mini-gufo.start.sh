@@ -21,8 +21,10 @@ MODEL=$MODEL_DIR/Inkling-2-Mini-UD-Q4_K_XL.gguf
 MMPROJ=$MODEL_DIR/mmproj-BF16.gguf       # vision; omit below to serve text only
 DRAFT=$MODEL_DIR/Inkling-2-Mini-DFlash2-Q4_K_M.gguf
 
-CTX=1048576        # the model's native context; KV is mapped lazily as
-                   # conversations grow, so the full 1M costs nothing idle
+CTX=262144         # 256K covers most chat/agent sessions; KV is mapped
+                   # lazily as conversations grow. Raise to 1048576 (the
+                   # native max) if you need the full window -- it reserves
+                   # ~32 GB of state vs ~8 GB here
 MAX_TOKENS=0       # 0 = generate until EOS or context full (benchmark profile;
                    # requests can override per call). Set a number to cap
 SESSIONS=1         # >1 splits the context budget across warm slots; 8 was the
