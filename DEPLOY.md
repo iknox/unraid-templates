@@ -22,6 +22,7 @@ For the standalone service docs, see [README.md](README.md).
   │   (OpenCode, curl,      │── HTTP ─┼─▶ qwen38-flash-next-gufo (:9931)      │
   │    your own scripts)    │  /v1/   │   deepseek-v4-flash-vulkan (:9931)     │
   │                         │         │   inkling-2-mini-gufo (:9931)          │
+  │                         │         │   caveling-2-mini-gufo (:9931)         │
   │                         │         │   bonsai-prism-vulkan (:9932)          │
   │                         │         │                                        │
   │   └─ memsearch plugin ──┼── gRPC ─┼─▶ milvus (:19530, :9091)               │
@@ -31,7 +32,7 @@ For the standalone service docs, see [README.md](README.md).
 ```
 
 **Local AI stack:**
-- **qwen38-flash-next-gufo** runs Qwen3.8-Flash-Next on ROCm/Gufo; **deepseek-v4-flash-vulkan** runs DeepSeek V4 Flash on Vulkan; **inkling-2-mini-gufo** runs Inkling 2 Mini (Thinking Machines 26B MoE, 1M context) on ROCm/Gufo. All three share host port 9931, so one runs at a time.
+- **qwen38-flash-next-gufo** runs Qwen3.8-Flash-Next on ROCm/Gufo; **deepseek-v4-flash-vulkan** runs DeepSeek V4 Flash on Vulkan; **inkling-2-mini-gufo** runs Inkling 2 Mini (Thinking Machines 26B MoE, 1M context) on ROCm/Gufo. **caveling-2-mini-gufo** runs Caveling-2-Mini (Caveman's concise-reasoning fine-tune of Inkling-2-Mini, NVFP4-attnQ8 build) on ROCm/Gufo. All four share host port 9931, so one runs at a time.
 - **bonsai-prism-vulkan** runs Ternary Bonsai 2.5 27B on PrismML llama.cpp Vulkan. It defaults to host port 9932 and is footprint-oriented (PTQ1_0-mtp, ~6 GB). It can coexist with other models only if unified memory allows; on 128 GB Strix Halo, test with large models stopped first. Clients point at `http://UNRAID-IP:<port>/v1`.
 
 **memsearch backend:**
@@ -113,6 +114,7 @@ What you get: OpenAI-compatible endpoints at `http://UNRAID-IP:<port>/v1`.
 | `qwen38-flash-next-gufo` | ROCm 10.0 / Gufo (`/dev/kfd`) | 9931 | Qwen3.8-Flash-Next UD-Q4_K_XL + shared MTP Q8_0 head | Large daily-driver; shares 9931 A/B slot with DeepSeek |
 | `deepseek-v4-flash-vulkan` | Vulkan RADV (`/dev/dri`) | 9931 | DeepSeek V4 Flash 0731 UD-IQ2_XXS + dspark Q8_0 | Shares 9931 A/B slot with Qwen |
 | `inkling-2-mini-gufo` | ROCm 10.0 / Gufo (`/dev/kfd`) | 9931 | Inkling 2 Mini UD-Q4_K_XL + DFlash2 Q4_K_M drafter, 1M ctx | Third member of the 9931 rotation; thinking-on by default |
+| `caveling-2-mini-gufo` | ROCm 10.0 / Gufo (`/dev/kfd`) | 9931 | Caveling-2-Mini NVFP4-attnQ8 + DFlash2 Q4_K_M drafter, 1M ctx | Fourth member of the 9931 rotation; faster + cheaper at on-par accuracy |
 | `bonsai-prism-vulkan` | PrismML llama.cpp Vulkan (`/dev/dri`) | 9932 | Ternary Bonsai 2.5 27B PTQ1_0-mtp (~6 GB) | Footprint-first; good for Techo/OpenAI clients |
 
 ### Install
@@ -121,16 +123,16 @@ Apps → **Private Apps** → pick a template → Install. Defaults:
 
 - Models: `/mnt/user/models`
 - Config: `/mnt/user/appdata/<container-name>`
-- HTTP / API: template default (`9931` for Qwen/DeepSeek/Inkling, `9932` for Bonsai) → container `8080`
+- HTTP / API: template default (`9931` for Qwen/DeepSeek/Inkling/Caveling, `9932` for Bonsai) → container `8080`
 
 No model files are needed up front if `AUTO_DOWNLOAD=1` in the seeded `/config/start.sh` (the default for these templates). First boot fetches weights into `/mnt/user/models`. Watch progress with `docker logs -f <container>`.
 
-**Concurrency:** Qwen, DeepSeek and Inkling share host port 9931 on purpose - only one holds the big-model GPU budget at a time. When switching, stop one and give the driver a few seconds to release its GTT mappings before starting the next. Bonsai uses 9932 and is much smaller, but on 128 GB unified Strix Halo memory you still need to budget carefully when running alongside a ~87 GB Qwen load. For a clean Bonsai trial, stop large models first; then reintroduce them with small Bonsai context (`CTX=8192`, `PARALLEL=1`, q4 KV cache).
+**Concurrency:** Qwen, DeepSeek, Inkling and Caveling share host port 9931 on purpose - only one holds the big-model GPU budget at a time. When switching, stop one and give the driver a few seconds to release its GTT mappings before starting the next. Bonsai uses 9932 and is much smaller, but on 128 GB unified Strix Halo memory you still need to budget carefully when running alongside a ~87 GB Qwen load. For a clean Bonsai trial, stop large models first; then reintroduce them with small Bonsai context (`CTX=8192`, `PARALLEL=1`, q4 KV cache).
 
 ### Point a client at it
 
 ```bash
-# Qwen/DeepSeek/Inkling (port 9931)
+# Qwen/DeepSeek/Inkling/Caveling (port 9931)
 curl -sf http://UNRAID-IP:9931/v1/models | jq -r '.data[].id'
 
 # Bonsai (port 9932, good for Techo/OpenAI firmware)
@@ -149,6 +151,7 @@ In a client, set the base URL to `http://UNRAID-IP:<port>/v1` and the model to a
 docker logs qwen38-flash-next-gufo --tail 20 2>&1 | grep -E "fetching|prompt eval|draft"
 docker logs deepseek-v4-flash-vulkan   --tail 20 2>&1 | grep -E "fetching|prompt eval|draft"
 docker logs inkling-2-mini-gufo        --tail 20 2>&1 | grep -E "fetching|prompt eval|dflash"
+docker logs caveling-2-mini-gufo      --tail 20 2>&1 | grep -E "fetching|prompt eval|dflash"
 docker logs bonsai-prism-vulkan --tail 20 2>&1 | grep -E "fetching|prompt eval|draft|mtp"
 ```
 
@@ -299,10 +302,11 @@ Then reinstall from Apps → Private Apps in the original order.
 **Local AI** — no inter-state:
 
 ```bash
-docker rm -f qwen38-flash-next-gufo deepseek-v4-flash-vulkan inkling-2-mini-gufo bonsai-prism-vulkan 2>/dev/null
+docker rm -f qwen38-flash-next-gufo deepseek-v4-flash-vulkan inkling-2-mini-gufo caveling-2-mini-gufo bonsai-prism-vulkan 2>/dev/null
 rm -rf /mnt/user/appdata/qwen38-flash-next-gufo/* \
        /mnt/user/appdata/deepseek-v4-flash-vulkan/* \
        /mnt/user/appdata/inkling-2-mini-gufo/* \
+       /mnt/user/appdata/caveling-2-mini-gufo/* \
        /mnt/user/appdata/bonsai-prism-vulkan/*
 # Models in /mnt/user/models/ are large; keep them
 # unless you really mean to re-download.
